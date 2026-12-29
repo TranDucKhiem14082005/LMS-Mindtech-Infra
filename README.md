@@ -23,7 +23,7 @@ MinIO không còn phát hành image, nên lần `make up` đầu tiên sẽ buil
 1. Sao chép `.env.production.example` thành `.env.production` và điền giá trị.
 2. Đặt `fullchain.pem` và `privkey.pem` vào `SSL_DIR`.
 3. `make prod-up`
-4. Tạo Admin đầu tiên bằng script `create-admin` của Backend.
+4. Tạo Admin đầu tiên bằng script `create-admin` của Backend. Muốn có sẵn danh mục khóa học của MindTech thì chạy thêm script `import-catalog`.
 
 Nginx nhận IP người dùng trực tiếp. Nếu đặt sau CDN, phải cấu hình `real_ip` theo dải IP của CDN, nếu không giới hạn đăng nhập sẽ tính theo IP của CDN. CDN cũng có thể giới hạn dung lượng tải lên.
 
