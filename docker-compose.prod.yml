@@ -1,0 +1,131 @@
+name: lms-mindtech
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  nginx:
+    <<: *restart
+    image: nginx:1.28-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ${SSL_DIR:?}:/etc/nginx/ssl:ro
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    networks: [edge]
+    depends_on: [api, web, landing]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsk https://127.0.0.1/health -H \"Host: $$DOMAIN\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    <<: *restart
+    build: ${BACKEND_DIR:-../LMS-Mindtech-Backend}
+    image: lms-mindtech/api:${APP_VERSION:-local}
+    environment: &api_env
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${DB_USER:?}:${DB_PASSWORD:?}@postgres:5432/${DB_NAME:?}?schema=public
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_BUCKET: ${MINIO_BUCKET:-lms}
+      APP_ORIGINS: https://${DOMAIN:?}
+      TRUST_PROXY: "1"
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-120}
+      SESSION_MAX_DAYS: ${SESSION_MAX_DAYS:-7}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks: [edge, internal]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+
+  migrate:
+    build: ${BACKEND_DIR:-../LMS-Mindtech-Backend}
+    image: lms-mindtech/api:${APP_VERSION:-local}
+    command: ["npm", "run", "migrate"]
+    environment: *api_env
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    <<: *restart
+    build:
+      context: ${FRONTEND_DIR:-../LMS-Mindtech-Frontend}
+      dockerfile: apps/web/Dockerfile
+    image: lms-mindtech/web:${APP_VERSION:-local}
+    networks: [edge]
+
+  landing:
+    <<: *restart
+    build:
+      context: ${FRONTEND_DIR:-../LMS-Mindtech-Frontend}
+      dockerfile: apps/landing/Dockerfile
+    image: lms-mindtech/landing:${APP_VERSION:-local}
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    networks: [edge]
+
+  postgres:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: ${DB_NAME:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    <<: *restart
+    build: ./minio
+    image: lms-mindtech/minio:2025-10-15
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    volumes:
+      - minio_data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  edge:
+  internal:
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
