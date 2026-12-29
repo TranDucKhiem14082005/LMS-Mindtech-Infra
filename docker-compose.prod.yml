@@ -74,6 +74,7 @@ services:
     image: lms-mindtech/landing:${APP_VERSION:-local}
     environment:
       API_INTERNAL_URL: http://api:4000
+      SITE_URL: https://${DOMAIN:?}
     networks: [edge]
 
   postgres:
