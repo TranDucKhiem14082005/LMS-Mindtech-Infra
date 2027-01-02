@@ -9,7 +9,7 @@ Cần Docker và Node.js 20.
 | Lệnh | Việc |
 |---|---|
 | `make install` | Tạo file env, cài thư viện |
-| `make up` / `make down` | Bật, tắt PostgreSQL (5433), Redis (6380), MinIO (9000) và worker chuyển PowerPoint |
+| `make up` / `make down` | Bật, tắt PostgreSQL (5433), Redis (6380), MinIO (9000) và worker chuyển PowerPoint, PDF, ảnh thành slide |
 | `make migrate seed` | Tạo bảng và dữ liệu mẫu |
 | `make dev` | API 4000, web 5173, landing 3000 |
 | `make test` | Chạy toàn bộ test |
@@ -25,7 +25,7 @@ MinIO không còn phát hành image, nên lần `make up` đầu tiên sẽ buil
 3. `make prod-up`
 4. Tạo Admin đầu tiên bằng script `create-admin` của Backend. Muốn có sẵn danh mục khóa học của MindTech thì chạy thêm script `import-catalog`.
 
-Worker chuyển PowerPoint dùng tối đa 1 GB RAM, đổi bằng `WORKER_MEMORY` trong `.env.production`. VPS nên còn trống ít nhất từng đó RAM.
+Worker chuyển slide dùng tối đa 1 GB RAM, đổi bằng `WORKER_MEMORY` trong `.env.production`. VPS nên còn trống ít nhất từng đó RAM.
 
 Nginx nhận IP người dùng trực tiếp. Nếu đặt sau CDN, phải cấu hình `real_ip` theo dải IP của CDN, nếu không giới hạn đăng nhập sẽ tính theo IP của CDN. CDN cũng có thể giới hạn dung lượng tải lên.
 
