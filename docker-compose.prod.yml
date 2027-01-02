@@ -49,6 +49,26 @@ services:
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
 
+  # Chuyển PowerPoint thành slide; chỉ nằm trong mạng nội bộ nên không ra được Internet.
+  worker:
+    <<: *restart
+    build:
+      context: ${BACKEND_DIR:-../LMS-Mindtech-Backend}
+      target: worker
+    image: lms-mindtech/worker:${APP_VERSION:-local}
+    environment: *api_env
+    init: true
+    mem_limit: ${WORKER_MEMORY:-1g}
+    memswap_limit: ${WORKER_MEMORY:-1g}
+    cpus: 1.5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+
   migrate:
     build: ${BACKEND_DIR:-../LMS-Mindtech-Backend}
     image: lms-mindtech/api:${APP_VERSION:-local}
