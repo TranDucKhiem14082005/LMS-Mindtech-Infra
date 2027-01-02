@@ -11,6 +11,7 @@ services:
       - "127.0.0.1:${DB_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks: [default, internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -23,6 +24,7 @@ services:
       - "127.0.0.1:${REDIS_PORT}:6379"
     volumes:
       - redis_data:/data
+    networks: [default, internal]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -41,11 +43,43 @@ services:
       - "127.0.0.1:${MINIO_CONSOLE_PORT}:9001"
     volumes:
       - minio_data:/data
+    networks: [default, internal]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # Chuyển PowerPoint thành slide; chỉ nằm trong mạng nội bộ nên không ra được Internet.
+  worker:
+    build:
+      context: ${BACKEND_DIR:-../LMS-Mindtech-Backend}
+      target: worker
+    image: lms-mindtech/worker:local
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?schema=public
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: minio
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET:-lms}
+      APP_ORIGINS: http://localhost:5173
+    init: true
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+
+networks:
+  internal:
+    internal: true
 
 volumes:
   postgres_data:

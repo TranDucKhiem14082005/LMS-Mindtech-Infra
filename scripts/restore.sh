@@ -10,6 +10,7 @@ dc() { docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
 
 (cd "$SRC" && sha256sum -c SHA256SUMS)
 dc stop api 2>/dev/null || true
+dc stop worker 2>/dev/null || true
 dc up -d --wait postgres minio
 dc exec -T postgres sh -c 'pg_restore --clean --if-exists --no-owner --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$SRC/postgres.dump"
 dc stop minio
